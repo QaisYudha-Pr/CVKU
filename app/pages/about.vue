@@ -91,19 +91,19 @@ const getSkillMeta = (skillName: string) => {
               <UIcon name="i-heroicons-cpu-chip" class="text-primary w-5 h-5" />
               Keahlian Utama
             </h3>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
               <div 
                 v-for="skill in (siteSettings.about_skills?.length ? siteSettings.about_skills : defaultSkills)" 
                 :key="skill" 
-                class="flex items-center gap-2.5 p-3 rounded-xl bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 text-sm font-bold shadow-xs hover:scale-[1.02] transition-transform"
+                class="flex items-center gap-2.5 p-2.5 sm:p-3 rounded-xl bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 text-xs sm:text-sm font-bold shadow-xs hover:scale-[1.02] transition-transform"
               >
-                <UIcon :name="getSkillMeta(skill).icon" :class="[getSkillMeta(skill).color, 'w-5 h-5']" />
-                <span>{{ skill }}</span>
+                <UIcon :name="getSkillMeta(skill).icon" :class="[getSkillMeta(skill).color, 'w-4 h-4 sm:w-5 sm:h-5 shrink-0']" />
+                <span class="truncate">{{ skill }}</span>
               </div>
             </div>
           </div>
 
-          <div v-if="siteSettings.github_url || siteSettings.linkedin_url" class="flex gap-4 pt-4">
+          <div v-if="siteSettings.github_url || siteSettings.linkedin_url" class="flex flex-col sm:flex-row gap-3 pt-4">
             <UButton
               v-if="siteSettings.github_url"
               :to="siteSettings.github_url"
@@ -111,7 +111,7 @@ const getSkillMeta = (skillName: string) => {
               color="neutral"
               variant="outline"
               icon="i-simple-icons-github"
-              class="rounded-xl px-6"
+              class="rounded-xl px-6 justify-center py-3"
             >
               GitHub Profile
             </UButton>
@@ -122,7 +122,7 @@ const getSkillMeta = (skillName: string) => {
               color="neutral"
               variant="outline"
               icon="i-simple-icons-linkedin"
-              class="rounded-xl px-6"
+              class="rounded-xl px-6 justify-center py-3"
             >
               LinkedIn Profile
             </UButton>

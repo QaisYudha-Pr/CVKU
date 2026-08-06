@@ -91,13 +91,13 @@ const stats = [
             </div>
 
             <!-- Action Buttons -->
-            <div class="flex flex-wrap items-center gap-4 pt-2">
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-2">
               <UButton 
                 to="/projects" 
                 size="xl" 
                 color="primary"
                 icon="i-heroicons-sparkles"
-                class="px-8 py-4 rounded-xl font-bold shadow-lg shadow-primary/25 hover:scale-105 transition-all text-white dark:text-gray-900"
+                class="px-8 py-4 rounded-xl font-bold shadow-lg shadow-primary/25 hover:scale-105 transition-all text-white dark:text-gray-900 justify-center"
               >
                 Lihat Portfolio
               </UButton>
@@ -106,7 +106,7 @@ const stats = [
                 color="neutral" 
                 variant="outline"
                 icon="i-heroicons-chat-bubble-left-right"
-                class="px-7 py-4 rounded-xl font-semibold border-gray-300 dark:border-white/20 hover:bg-gray-100 dark:hover:bg-white/10 transition-all"
+                class="px-7 py-4 rounded-xl font-semibold border-gray-300 dark:border-white/20 hover:bg-gray-100 dark:hover:bg-white/10 transition-all justify-center"
                 @click="feedbackModalOpen = true"
               >
                 Beri Masukan / Saran
@@ -114,7 +114,7 @@ const stats = [
             </div>
 
             <!-- Social Links -->
-            <div class="pt-4 flex items-center gap-4">
+            <div class="pt-2 flex flex-wrap items-center gap-3 sm:gap-4">
               <span class="text-xs font-bold text-gray-600 dark:text-gray-400 uppercase tracking-widest">Temukan Saya:</span>
               <div class="flex items-center gap-2">
                 <UButton
@@ -152,22 +152,22 @@ const stats = [
           </div>
 
           <!-- Right side: Interactive Image/Graphic Frame -->
-          <div class="lg:col-span-5 relative mt-6 lg:mt-0 max-w-md mx-auto lg:max-w-none select-none">
+          <div class="lg:col-span-5 relative mt-8 lg:mt-0 max-w-sm sm:max-w-md mx-auto lg:max-w-none select-none">
             <div class="relative group">
               <!-- Glow Aura -->
               <div class="absolute -inset-1 bg-gradient-to-r from-primary via-purple-500 to-indigo-500 rounded-[2.8rem] blur-xl opacity-50 group-hover:opacity-85 transition-opacity duration-700 animate-pulse"></div>
               
               <!-- Floating Tech Badges Outside Frame -->
-              <div class="absolute -top-4 -left-4 z-20 animate-float-slow">
-                <div class="px-3.5 py-1.5 rounded-full bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl border border-black/10 dark:border-white/15 text-xs font-bold text-gray-900 dark:text-white shadow-xl flex items-center gap-2">
-                  <UIcon name="i-simple-icons-nuxtdotjs" class="w-4 h-4 text-emerald-500" />
+              <div class="absolute -top-3 -left-2 sm:-top-4 sm:-left-4 z-20 animate-float-slow">
+                <div class="px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl border border-black/10 dark:border-white/15 text-[11px] sm:text-xs font-bold text-gray-900 dark:text-white shadow-xl flex items-center gap-1.5 sm:gap-2">
+                  <UIcon name="i-simple-icons-nuxtdotjs" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-500" />
                   <span>Nuxt 3</span>
                 </div>
               </div>
 
-              <div class="absolute -top-2 -right-4 z-20 animate-float-delayed">
-                <div class="px-3.5 py-1.5 rounded-full bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl border border-black/10 dark:border-white/15 text-xs font-bold text-gray-900 dark:text-white shadow-xl flex items-center gap-2">
-                  <UIcon name="i-simple-icons-supabase" class="w-4 h-4 text-emerald-400" />
+              <div class="absolute -top-2 -right-2 sm:-right-4 z-20 animate-float-delayed">
+                <div class="px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl border border-black/10 dark:border-white/15 text-[11px] sm:text-xs font-bold text-gray-900 dark:text-white shadow-xl flex items-center gap-1.5 sm:gap-2">
+                  <UIcon name="i-simple-icons-supabase" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400" />
                   <span>Supabase</span>
                 </div>
               </div>
@@ -219,28 +219,41 @@ const stats = [
     </section>
 
     <!-- Stats Section -->
-    <div class="py-10 bg-gray-100/80 dark:bg-white/5 backdrop-blur-md border-y border-gray-200 dark:border-white/10 transition-colors duration-300">
+    <div class="py-12 bg-gray-50/50 dark:bg-white/[0.02] border-y border-gray-200/80 dark:border-white/10 transition-colors duration-300">
       <UContainer class="max-w-7xl">
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
-          <div v-for="stat in stats" :key="stat.label" class="text-center group cursor-default">
-            <div class="text-3xl sm:text-4xl font-black mb-1 transition-transform duration-300 group-hover:-translate-y-1" :class="stat.color">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+          <div 
+            v-for="stat in stats" 
+            :key="stat.label" 
+            class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-white/5 border border-gray-200/80 dark:border-white/10 shadow-xs hover:border-primary/50 transition-all duration-300 group text-center"
+          >
+            <div class="text-2xl sm:text-4xl font-black mb-1 tracking-tight transition-transform duration-300 group-hover:scale-105" :class="stat.color">
               {{ stat.value }}
             </div>
-            <div class="text-[11px] text-gray-600 dark:text-gray-400 uppercase tracking-[0.25em] font-bold">{{ stat.label }}</div>
+            <div class="text-[10px] sm:text-[11px] text-gray-500 dark:text-gray-400 uppercase tracking-[0.2em] font-bold">{{ stat.label }}</div>
           </div>
         </div>
       </UContainer>
     </div>
 
     <!-- Visitor Feedback Carousel Section -->
-    <div v-if="guestFeedbacks && guestFeedbacks.length > 0" class="py-12 bg-gray-50/50 dark:bg-white/5 border-b border-gray-200 dark:border-white/5">
+    <div v-if="guestFeedbacks && guestFeedbacks.length > 0" class="py-14 bg-white dark:bg-[#07090e] border-b border-gray-200/80 dark:border-white/10">
       <UContainer class="max-w-7xl">
-        <div class="flex items-center justify-between mb-8">
-          <div class="flex items-center gap-2">
-            <UIcon name="i-heroicons-chat-bubble-left-right" class="text-primary w-5 h-5" />
-            <h3 class="text-xl font-bold tracking-tight text-gray-900 dark:text-white">Apa Kata Pengunjung</h3>
+        <div class="flex flex-row items-center justify-between mb-8 gap-4">
+          <div class="space-y-1">
+            <div class="inline-flex items-center gap-1.5 text-primary text-xs font-bold uppercase tracking-widest">
+              <UIcon name="i-heroicons-chat-bubble-left-right" class="w-4 h-4" />
+              Testimoni Pengunjung
+            </div>
+            <h3 class="text-2xl sm:text-3xl font-black tracking-tight text-gray-900 dark:text-white">Apa Kata Pengunjung</h3>
           </div>
-          <UButton variant="ghost" color="primary" icon="i-heroicons-plus-circle" @click="feedbackModalOpen = true">
+          <UButton 
+            variant="soft" 
+            color="primary" 
+            icon="i-heroicons-plus-circle" 
+            class="rounded-xl font-bold px-4 py-2.5 shadow-xs shrink-0"
+            @click="feedbackModalOpen = true"
+          >
             Tulis Masukan
           </UButton>
         </div>
@@ -249,15 +262,23 @@ const stats = [
           <div 
             v-for="item in guestFeedbacks.slice(0, 3)" 
             :key="item.id"
-            class="p-6 rounded-2xl bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 shadow-sm space-y-3 relative group hover:-translate-y-1 transition-transform"
+            class="p-6 rounded-2xl bg-gray-50/80 dark:bg-white/5 border border-gray-200/80 dark:border-white/10 shadow-sm space-y-4 relative group hover:-translate-y-1 transition-all duration-300"
           >
             <div class="flex items-center justify-between">
-              <span class="font-bold text-sm text-gray-900 dark:text-white">{{ item.name }}</span>
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-black text-sm">
+                  {{ (item.name || 'A').charAt(0).toUpperCase() }}
+                </div>
+                <div>
+                  <span class="font-bold text-sm text-gray-900 dark:text-white block leading-snug">{{ item.name || 'Anonim' }}</span>
+                  <span class="text-[10px] text-gray-500 uppercase tracking-wider font-semibold">Pengunjung</span>
+                </div>
+              </div>
               <div class="flex items-center text-yellow-400 text-xs">
                 <UIcon v-for="star in (item.rating || 5)" :key="star" name="i-heroicons-star-20-solid" class="w-4 h-4" />
               </div>
             </div>
-            <p class="text-sm text-gray-600 dark:text-gray-300 italic line-clamp-3 leading-relaxed">
+            <p class="text-sm text-gray-700 dark:text-gray-300 italic line-clamp-3 leading-relaxed font-normal">
               "{{ item.message }}"
             </p>
           </div>
