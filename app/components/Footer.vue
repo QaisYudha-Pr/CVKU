@@ -8,7 +8,7 @@ const { data: settings } = await useAsyncData('site-settings-footer', async () =
 </script>
 
 <template>
-  <footer class="border-t border-gray-200/80 dark:border-white/10 bg-white/90 dark:bg-black/60 backdrop-blur-xl py-12 mt-20 transition-colors duration-300">
+  <footer class="border-t border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#07090e] backdrop-blur-xl py-12 transition-colors duration-300">
     <UContainer>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-12 mb-8">
         <!-- Brand -->

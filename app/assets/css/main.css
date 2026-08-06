@@ -1,2 +1,22 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
+
+:root {
+  --color-bg-dark: #07090e;
+}
+
+.dark body,
+.dark html,
+.dark #__nuxt {
+  background-color: #07090e !important;
+  color: #f3f4f6;
+}
+
+/* Custom modern glass cards in dark mode */
+.dark .ui-card,
+.dark [class*="UCard"] {
+  background-color: rgba(15, 20, 30, 0.6) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  backdrop-filter: blur(12px);
+}
+

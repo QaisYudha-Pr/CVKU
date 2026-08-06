@@ -22,7 +22,7 @@ const breadcrumbs = computed(() => {
 </script>
 
 <template>
-  <div class="bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 py-3">
+  <div class="bg-gray-50/80 dark:bg-[#07090e] border-b border-gray-200 dark:border-white/10 py-3 transition-colors duration-300">
     <UContainer>
       <div class="flex items-center gap-2 text-sm">
         <template v-for="(crumb, index) in breadcrumbs" :key="index">

@@ -1,19 +1,25 @@
 <script setup lang="ts">
-definePageMeta({
-  middleware: 'auth'
-})
+import { ref, computed } from 'vue'
+import { useSupabaseClient, useToast } from '#imports'
+
+definePageMeta({ middleware: 'auth' })
 
 const client = useSupabaseClient()
+const loading = ref(false)
+const errorMessage = ref('')
+const toast = useToast()
 
 // Mengambil data project dari Supabase dengan Error Handling
 const { data: projects, refresh } = await useAsyncData('admin-projects', async () => {
+  loading.value = true
   const { data, error } = await client
     .from('projects')
-    .select('*')
+    .select('*, image')
     .order('created_at', { ascending: false })
-  
+  loading.value = false
   if (error) {
-    console.error('Gagal mengambil data dari Supabase:', error.message)
+    errorMessage.value = error.message
+    toast.add({ title: 'Error', description: error.message, color: 'red' })
     return []
   }
   return data
@@ -39,8 +45,26 @@ const deleteProject = async (id: number) => {
   }
 }
 
+// Fungsi untuk mentoggle status featured/star project
+const toggleFeatured = async (project: any) => {
+  const newStatus = !project.is_featured
+  const { error } = await client.from('projects').update({ is_featured: newStatus }).eq('id', project.id)
+  if (!error) {
+    await refresh()
+    toast.add({
+      title: newStatus ? 'Disematkan!' : 'Batal Disematkan',
+      description: newStatus ? 'Project akan muncul di Featured Works Halaman Utama.' : 'Project dihapus dari Featured Works.',
+      color: newStatus ? 'green' : 'gray'
+    })
+  } else {
+    toast.add({ title: 'Error', description: error.message, color: 'red' })
+  }
+}
+
 // Konfigurasi Kolom Wajib TanStack Table (Nuxt UI v3)
 const columns = [
+  { id: 'is_featured', accessorKey: 'is_featured', header: 'Featured' },
+  { id: 'image', accessorKey: 'image', header: 'Preview' },
   { id: 'title', accessorKey: 'title', header: 'Judul' },
   { id: 'slug', accessorKey: 'slug', header: 'Slug' },
   { id: 'created_at', accessorKey: 'created_at', header: 'Dibuat' },
@@ -49,7 +73,11 @@ const columns = [
 </script>
 
 <template>
-  <UContainer class="py-10">
+  <UContainer class="py-10 max-w-7xl mx-auto">
+  <!-- Loading Spinner -->
+  <UProgress v-if="loading" />
+  <!-- Error Alert -->
+  <UAlert v-if="errorMessage" title="Error" :description="errorMessage" color="red" class="mb-4" />
     <!-- Header Admin -->
     <div class="mb-10">
       <h1 class="text-4xl font-black tracking-tight">Admin Dashboard</h1>
@@ -86,15 +114,33 @@ const columns = [
         Daftar Project
       </h2>
       <div class="flex gap-3 w-full md:w-auto">
-        <UButton to="/admin/settings" color="gray" variant="soft" icon="i-heroicons-cog-6-tooth" size="lg" class="flex-1 md:flex-none">Settings</UButton>
+        <UButton to="/admin/messages" color="purple" variant="soft" icon="i-heroicons-chat-bubble-bottom-center-text" size="lg" class="flex-1 md:flex-none">Pesan Pengunjung</UButton>
+        <UButton to="/admin/settings" color="neutral" variant="soft" icon="i-heroicons-cog-6-tooth" size="lg" class="flex-1 md:flex-none">Settings</UButton>
         <UButton to="/admin/new" color="primary" icon="i-heroicons-plus" size="lg" class="flex-1 md:flex-none">Tambah Project</UButton>
       </div>
     </div>
 
     <!-- Tabel Data Proyek -->
-    <UCard v-if="projects && projects.length > 0" class="overflow-x-auto">
-      <UTable :rows="projects" :columns="columns">
+    <UCard v-if="projects && projects.length" class="overflow-x-auto">
+      <UTable :data="projects || []" :columns="columns">
         
+        <!-- Custom Cell Featured Star -->
+        <template #is_featured-cell="{ row }">
+          <UButton
+            variant="ghost"
+            :color="row.original.is_featured ? 'yellow' : 'gray'"
+            :icon="row.original.is_featured ? 'i-heroicons-star-20-solid' : 'i-heroicons-star'"
+            size="xs"
+            @click="toggleFeatured(row.original)"
+          />
+        </template>
+        <template #image-cell="{ row }">
+          <div class="h-10 w-16 bg-gray-105 dark:bg-gray-800 rounded overflow-hidden flex items-center justify-center border border-black/5 dark:border-white/10">
+            <img v-if="row.original.image" :src="row.original.image" alt="Preview" class="h-full w-full object-cover" />
+            <UIcon v-else name="i-heroicons-photo" class="w-5 h-5 text-gray-400" />
+          </div>
+        </template>
+
         <!-- Custom Cell Judul -->
         <template #title-cell="{ row }">
           <span class="font-medium text-gray-900 dark:text-white">{{ row.original.title }}</span>

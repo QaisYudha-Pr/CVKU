@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { reactive, watchEffect, computed } from 'vue'
+
 type SiteSettings = {
   site_name?: string | null
   hero_title?: string | null
@@ -12,116 +14,201 @@ type SiteSettings = {
 const client = useSupabaseClient()
 const siteSettings = reactive<SiteSettings>({})
 
-const { data } = await useAsyncData('site-settings', async () => {
+// Fetch site settings
+const { data: settingsData } = await useAsyncData('site-settings', async () => {
   const { data } = await client.from('site_settings').select('*').eq('id', 1).single()
   return data as SiteSettings | null
 })
 
 watchEffect(() => {
-  Object.assign(siteSettings, data.value ?? {})
+  Object.assign(siteSettings, settingsData.value ?? {})
+})
+
+// Fetch top 3 featured projects (prioritizing starred/featured projects)
+const { data: projects } = await useAsyncData('home-projects', async () => {
+  const { data } = await client
+    .from('projects')
+    .select('*')
+    .order('is_featured', { ascending: false })
+    .order('created_at', { ascending: false })
+    .limit(3)
+  return data || []
+})
+
+const feedbackModalOpen = ref(false)
+
+// Fetch approved visitor feedback messages for marquee display
+const { data: guestFeedbacks, refresh: refreshFeedbacks } = await useAsyncData('guest-feedbacks-home', async () => {
+  const { data } = await client
+    .from('guest_messages')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(10)
+  return data || []
 })
 
 const stats = [
   { label: 'Technology', value: 'Nuxt 4', color: 'text-primary' },
   { label: 'Database', value: 'Supabase', color: 'text-emerald-500' },
   { label: 'Styling', value: 'Tailwind 4', color: 'text-sky-500' },
-  { label: 'Deployment', value: 'Vercel', color: 'text-white' }
+  { label: 'Deployment', value: 'Vercel', color: 'text-gray-900 dark:text-white' }
 ]
 </script>
 
 <template>
-  <div class="min-h-screen bg-white text-gray-900 dark:bg-[#020202] dark:text-white selection:bg-primary/30 selection:text-white font-sans transition-colors duration-300">
+  <div class="min-h-screen bg-white text-gray-900 dark:bg-[#07090e] dark:text-white selection:bg-primary/30 selection:text-white font-sans transition-colors duration-300 overflow-x-hidden">
     <!-- Hero Section -->
-    <section class="relative min-h-screen flex items-center pt-20 overflow-hidden">
-      <!-- Background Effects -->
+    <section class="relative py-16 lg:py-28 flex items-center overflow-hidden">
+      <!-- Background Effects & Grid Pattern -->
       <div class="absolute inset-0 z-0">
-        <div class="absolute top-[-10%] left-[-10%] w-150 h-150 bg-primary/20 rounded-full blur-[120px] animate-pulse"></div>
-        <div class="absolute bottom-[-10%] right-[-10%] w-125 h-125 bg-purple-600/10 rounded-full blur-[150px]"></div>
-        <div class="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 mix-blend-overlay pointer-events-none"></div>
-        <div class="absolute inset-0 bg-linear-to-b from-white/70 via-white/30 to-transparent dark:from-black/40 dark:via-black/10 dark:to-transparent pointer-events-none"></div>
+        <div class="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-primary/20 rounded-full blur-[140px] animate-pulse"></div>
+        <div class="absolute bottom-[-10%] right-[-10%] w-[450px] h-[450px] bg-purple-600/15 rounded-full blur-[160px]"></div>
+        <div class="absolute inset-0 bg-[radial-gradient(#ffffff0f_1px,transparent_1px)] [background-size:24px_24px] opacity-60"></div>
+        <div class="absolute inset-0 bg-gradient-to-b from-transparent via-white/50 to-white dark:via-[#07090e]/50 dark:to-[#07090e] pointer-events-none"></div>
       </div>
 
-      <UContainer class="relative z-10 w-full">
-        <div class="grid lg:grid-cols-12 gap-12 items-center">
-          <!-- Left side: Text -->
-          <div class="lg:col-span-7 space-y-10">
-            <div 
-              class="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-white/5 border border-white/10 backdrop-blur-xl text-primary-400 text-sm font-semibold tracking-wide"
-            >
+      <UContainer class="relative z-10 w-full max-w-7xl">
+        <div class="grid lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+          <!-- Left side: Text Content -->
+          <div class="lg:col-span-7 space-y-8 text-left">
+            <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 backdrop-blur-md shadow-xs">
               <span class="flex h-2 w-2 relative">
                 <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
                 <span class="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
               </span>
-              READY TO COLLABORATE
+              <span class="text-xs font-bold uppercase tracking-widest text-primary">
+                {{ siteSettings.hero_title || 'Fullstack Developer Portfolio' }}
+              </span>
+            </div>
+            
+            <div class="space-y-4">
+              <h1 class="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight leading-[1.08] text-gray-950 dark:text-white">
+                Membangun Pengalaman Digital yang <span class="text-transparent bg-clip-text bg-gradient-to-r from-primary via-purple-400 to-indigo-500">Luar Biasa.</span>
+              </h1>
+              <p class="text-lg sm:text-xl text-gray-600 dark:text-gray-300 leading-relaxed max-w-2xl font-normal">
+                {{ siteSettings.hero_description || 'Selamat datang di portfolio profesional saya. Di sini Anda dapat mengeksplorasi berbagai proyek web modern yang telah saya kerjakan dengan teknologi mutakhir.' }}
+              </p>
             </div>
 
-            <h1 class="text-6xl md:text-8xl font-black leading-[0.9] tracking-tighter text-gray-950 dark:text-white">
-              {{ siteSettings.hero_title || 'Crafting Digital' }}
-              <span class="block text-transparent bg-clip-text bg-linear-to-r from-primary via-purple-500 to-blue-500">
-                Masterpieces.
-              </span>
-            </h1>
-
-            <p class="text-xl text-gray-600 dark:text-gray-400 max-w-2xl leading-relaxed font-light">
-              {{ siteSettings.hero_description || 'I engineer high-performance web applications with a focus on immersive user experiences and scalable architecture.' }}
-            </p>
-
-            <div class="flex flex-wrap gap-6 items-center">
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap items-center gap-4 pt-2">
               <UButton 
                 to="/projects" 
                 size="xl" 
-                color="primary" 
-                class="px-10 py-5 rounded-2xl font-bold shadow-2xl shadow-primary/30 hover:scale-105 transition-all duration-300"
+                color="primary"
+                icon="i-heroicons-sparkles"
+                class="px-8 py-4 rounded-xl font-bold shadow-lg shadow-primary/25 hover:scale-105 transition-all text-white dark:text-gray-900"
               >
-                Explore Projects
+                Lihat Portfolio
               </UButton>
-              <div class="flex items-center gap-4">
-                <UButton 
+              <UButton 
+                size="xl" 
+                color="neutral" 
+                variant="outline"
+                icon="i-heroicons-chat-bubble-left-right"
+                class="px-7 py-4 rounded-xl font-semibold border-gray-300 dark:border-white/20 hover:bg-gray-100 dark:hover:bg-white/10 transition-all"
+                @click="feedbackModalOpen = true"
+              >
+                Beri Masukan / Saran
+              </UButton>
+            </div>
+
+            <!-- Social Links -->
+            <div class="pt-4 flex items-center gap-4">
+              <span class="text-xs font-bold text-gray-600 dark:text-gray-400 uppercase tracking-widest">Temukan Saya:</span>
+              <div class="flex items-center gap-2">
+                <UButton
                   v-if="siteSettings.github_url"
-                  :to="siteSettings.github_url" 
-                  target="_blank" 
-                  icon="i-simple-icons-github" 
-                  color="neutral" 
-                  variant="ghost" 
-                  size="xl"
-                  class="rounded-xl border border-white/5 hover:bg-white/10"
+                  :to="siteSettings.github_url"
+                  target="_blank"
+                  icon="i-simple-icons-github"
+                  color="neutral"
+                  variant="ghost"
+                  size="md"
+                  class="rounded-xl border border-black/5 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/10"
                 />
-                <UButton 
+                <UButton
                   v-if="siteSettings.linkedin_url"
-                  :to="siteSettings.linkedin_url" 
-                  target="_blank" 
-                  icon="i-simple-icons-linkedin" 
-                  color="neutral" 
-                  variant="ghost" 
-                  size="xl"
-                  class="rounded-xl border border-white/5 hover:bg-white/10"
+                  :to="siteSettings.linkedin_url"
+                  target="_blank"
+                  icon="i-simple-icons-linkedin"
+                  color="neutral"
+                  variant="ghost"
+                  size="md"
+                  class="rounded-xl border border-black/5 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/10"
+                />
+                <UButton
+                  v-if="siteSettings.twitter_url"
+                  :to="siteSettings.twitter_url"
+                  target="_blank"
+                  icon="i-simple-icons-x"
+                  color="neutral"
+                  variant="ghost"
+                  size="md"
+                  class="rounded-xl border border-black/5 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/10"
                 />
               </div>
             </div>
           </div>
 
-          <!-- Right side: Image/Graphic -->
-          <div class="lg:col-span-5 relative">
+          <!-- Right side: Interactive Image/Graphic Frame -->
+          <div class="lg:col-span-5 relative mt-6 lg:mt-0 max-w-md mx-auto lg:max-w-none select-none">
             <div class="relative group">
-              <div class="absolute inset-0 bg-linear-to-tr from-primary/30 to-purple-600/30 blur-[100px] group-hover:blur-[120px] transition-all duration-500 rounded-full"></div>
+              <!-- Glow Aura -->
+              <div class="absolute -inset-1 bg-gradient-to-r from-primary via-purple-500 to-indigo-500 rounded-[2.8rem] blur-xl opacity-50 group-hover:opacity-85 transition-opacity duration-700 animate-pulse"></div>
               
-              <div class="relative aspect-4/5 rounded-[3rem] overflow-hidden border border-white/10 bg-white/5 backdrop-blur-2xl shadow-2xl">
+              <!-- Floating Tech Badges Outside Frame -->
+              <div class="absolute -top-4 -left-4 z-20 animate-float-slow">
+                <div class="px-3.5 py-1.5 rounded-full bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl border border-black/10 dark:border-white/15 text-xs font-bold text-gray-900 dark:text-white shadow-xl flex items-center gap-2">
+                  <UIcon name="i-simple-icons-nuxtdotjs" class="w-4 h-4 text-emerald-500" />
+                  <span>Nuxt 3</span>
+                </div>
+              </div>
+
+              <div class="absolute -top-2 -right-4 z-20 animate-float-delayed">
+                <div class="px-3.5 py-1.5 rounded-full bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl border border-black/10 dark:border-white/15 text-xs font-bold text-gray-900 dark:text-white shadow-xl flex items-center gap-2">
+                  <UIcon name="i-simple-icons-supabase" class="w-4 h-4 text-emerald-400" />
+                  <span>Supabase</span>
+                </div>
+              </div>
+
+              <div class="absolute top-1/2 -right-6 z-20 hidden sm:block animate-float-slow">
+                <div class="px-3 py-1 rounded-full bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl border border-black/10 dark:border-white/15 text-xs font-bold text-gray-900 dark:text-white shadow-xl flex items-center gap-2">
+                  <UIcon name="i-simple-icons-tailwindcss" class="w-4 h-4 text-sky-400" />
+                  <span>Tailwind 4</span>
+                </div>
+              </div>
+
+              <!-- Main Frame Container -->
+              <div class="relative aspect-4/5 rounded-[2.5rem] overflow-hidden border border-black/10 dark:border-white/15 bg-gray-900 shadow-2xl transition-transform duration-500 group-hover:scale-[1.01]">
                 <img 
                   :src="siteSettings.avatar_url || '/avatar.svg'" 
                   alt="Profile"
-                  class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110"
+                  class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105"
                 />
                 
-                <!-- Overlay Card -->
-                <div class="absolute bottom-6 left-6 right-6 p-6 rounded-3xl bg-black/60 backdrop-blur-md border border-white/10">
+                <!-- Live Interactive Widget -->
+                <div class="absolute bottom-4 left-4 right-4 p-4 rounded-2xl bg-white/90 dark:bg-black/80 backdrop-blur-xl border border-black/10 dark:border-white/15 shadow-2xl space-y-2">
                   <div class="flex items-center justify-between">
-                    <div>
-                      <div class="text-xs text-gray-400 uppercase tracking-widest mb-1">Based in</div>
-                      <div class="text-white font-bold">Indonesia</div>
+                    <div class="flex items-center gap-2">
+                      <span class="flex h-2.5 w-2.5 relative">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                      </span>
+                      <span class="text-xs font-extrabold tracking-wider text-gray-900 dark:text-white uppercase">Building Modern Web</span>
                     </div>
-                    <div class="px-3 py-1 rounded-lg bg-primary/20 text-primary text-xs font-bold border border-primary/30">
-                      FULL-STACK
-                    </div>
+                    <span class="px-2.5 py-0.5 rounded-md bg-primary/10 text-primary text-[10px] font-black tracking-wider uppercase border border-primary/30">
+                      FULLSTACK
+                    </span>
+                  </div>
+
+                  <div class="flex items-center justify-between text-xs pt-1 border-t border-gray-200 dark:border-white/10">
+                    <span class="text-gray-600 dark:text-gray-400 flex items-center gap-1">
+                      <UIcon name="i-heroicons-map-pin" class="w-3.5 h-3.5 text-primary" /> Indonesia
+                    </span>
+                    <span class="text-gray-600 dark:text-gray-400 flex items-center gap-1 font-mono">
+                      <UIcon name="i-heroicons-sparkles" class="w-3.5 h-3.5 text-yellow-500" /> Coffee & Code
+                    </span>
                   </div>
                 </div>
               </div>
@@ -131,78 +218,218 @@ const stats = [
       </UContainer>
     </section>
 
-    <!-- Marquee/Stats -->
-    <div class="py-20 bg-gray-50/90 dark:bg-white/5 backdrop-blur-sm border-y border-gray-200 dark:border-white/5 transition-colors duration-300">
-      <UContainer>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-12">
-          <div v-for="stat in stats" :key="stat.label" class="text-center group">
-            <div class="text-4xl font-black mb-2 transition-transform group-hover:-translate-y-1" :class="stat.color">
+    <!-- Stats Section -->
+    <div class="py-10 bg-gray-100/80 dark:bg-white/5 backdrop-blur-md border-y border-gray-200 dark:border-white/10 transition-colors duration-300">
+      <UContainer class="max-w-7xl">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
+          <div v-for="stat in stats" :key="stat.label" class="text-center group cursor-default">
+            <div class="text-3xl sm:text-4xl font-black mb-1 transition-transform duration-300 group-hover:-translate-y-1" :class="stat.color">
               {{ stat.value }}
             </div>
-            <div class="text-xs text-gray-500 dark:text-gray-500 uppercase tracking-[0.2em] font-medium">{{ stat.label }}</div>
+            <div class="text-[11px] text-gray-600 dark:text-gray-400 uppercase tracking-[0.25em] font-bold">{{ stat.label }}</div>
           </div>
         </div>
       </UContainer>
     </div>
 
-    <!-- Featured Section -->
-    <section class="py-32 bg-white dark:bg-[#020202] transition-colors duration-300">
-      <UContainer>
-        <div class="flex flex-col md:flex-row justify-between items-end mb-20 gap-8">
-          <div class="max-w-xl space-y-4">
-            <h2 class="text-5xl font-bold tracking-tight text-gray-950 dark:text-white">Selected Works.</h2>
-            <div class="h-1.5 w-20 bg-primary rounded-full"></div>
-            <p class="text-gray-600 dark:text-gray-400 text-lg">A collection of projects where functionality meets aesthetic excellence.</p>
+    <!-- Visitor Feedback Carousel Section -->
+    <div v-if="guestFeedbacks && guestFeedbacks.length > 0" class="py-12 bg-gray-50/50 dark:bg-white/5 border-b border-gray-200 dark:border-white/5">
+      <UContainer class="max-w-7xl">
+        <div class="flex items-center justify-between mb-8">
+          <div class="flex items-center gap-2">
+            <UIcon name="i-heroicons-chat-bubble-left-right" class="text-primary w-5 h-5" />
+            <h3 class="text-xl font-bold tracking-tight text-gray-900 dark:text-white">Apa Kata Pengunjung</h3>
           </div>
-          <UButton to="/projects" variant="link" color="primary" icon="i-heroicons-arrow-long-right" trailing class="text-lg font-bold">
-            View All Projects
+          <UButton variant="ghost" color="primary" icon="i-heroicons-plus-circle" @click="feedbackModalOpen = true">
+            Tulis Masukan
           </UButton>
         </div>
 
-        <!-- Project Placeholder Grid -->
-        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-          <div v-for="i in 3" :key="i" class="group relative aspect-video rounded-3xl overflow-hidden bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 hover:border-primary/50 transition-all cursor-pointer">
-            <div class="absolute inset-0 bg-linear-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-8">
-              <h3 class="text-2xl font-bold">Project Overview</h3>
-              <p class="text-gray-400">Coming soon...</p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div 
+            v-for="item in guestFeedbacks.slice(0, 3)" 
+            :key="item.id"
+            class="p-6 rounded-2xl bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 shadow-sm space-y-3 relative group hover:-translate-y-1 transition-transform"
+          >
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-sm text-gray-900 dark:text-white">{{ item.name }}</span>
+              <div class="flex items-center text-yellow-400 text-xs">
+                <UIcon v-for="star in (item.rating || 5)" :key="star" name="i-heroicons-star-20-solid" class="w-4 h-4" />
+              </div>
             </div>
-            <div class="absolute inset-0 flex items-center justify-center text-white/10 text-6xl font-black group-hover:scale-150 transition-transform">
-              0{{ i }}
-            </div>
+            <p class="text-sm text-gray-600 dark:text-gray-300 italic line-clamp-3 leading-relaxed">
+              "{{ item.message }}"
+            </p>
           </div>
+        </div>
+      </UContainer>
+    </div>
+
+    <!-- Infinite Tech Stack Marquee -->
+    <div class="py-6 bg-white dark:bg-[#07090e] border-b border-gray-200 dark:border-white/5 overflow-hidden select-none">
+      <div class="flex space-x-12 animate-marquee whitespace-nowrap opacity-85 hover:opacity-100 transition-opacity">
+        <div v-for="i in 2" :key="i" class="flex space-x-12 items-center text-sm font-extrabold tracking-wider text-gray-800 dark:text-gray-200">
+          <span class="flex items-center gap-2.5"><UIcon name="i-simple-icons-laravel" class="w-5 h-5 text-red-500" /> Laravel</span>
+          <span class="text-primary">•</span>
+          <span class="flex items-center gap-2.5"><UIcon name="i-simple-icons-nuxtdotjs" class="w-5 h-5 text-emerald-500" /> Nuxt 3</span>
+          <span class="text-primary">•</span>
+          <span class="flex items-center gap-2.5"><UIcon name="i-simple-icons-vuedotjs" class="w-5 h-5 text-emerald-400" /> Vue.js 3</span>
+          <span class="text-primary">•</span>
+          <span class="flex items-center gap-2.5"><UIcon name="i-simple-icons-typescript" class="w-5 h-5 text-blue-500" /> TypeScript</span>
+          <span class="text-primary">•</span>
+          <span class="flex items-center gap-2.5"><UIcon name="i-simple-icons-tailwindcss" class="w-5 h-5 text-sky-400" /> Tailwind CSS</span>
+          <span class="text-primary">•</span>
+          <span class="flex items-center gap-2.5"><UIcon name="i-simple-icons-supabase" class="w-5 h-5 text-emerald-500" /> Supabase</span>
+          <span class="text-primary">•</span>
+          <span class="flex items-center gap-2.5"><UIcon name="i-simple-icons-nodedotjs" class="w-5 h-5 text-green-500" /> Node.js</span>
+          <span class="text-primary">•</span>
+          <span class="flex items-center gap-2.5"><UIcon name="i-simple-icons-react" class="w-5 h-5 text-sky-500" /> React</span>
+          <span class="text-primary">•</span>
+          <span class="flex items-center gap-2.5"><UIcon name="i-simple-icons-postgresql" class="w-5 h-5 text-indigo-400" /> PostgreSQL</span>
+          <span class="text-primary">•</span>
+          <span class="flex items-center gap-2.5"><UIcon name="i-simple-icons-docker" class="w-5 h-5 text-blue-400" /> Docker</span>
+          <span class="text-primary">•</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Featured Section -->
+    <section class="py-24 bg-white dark:bg-[#07090e] transition-colors duration-300">
+      <UContainer class="max-w-7xl">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-14 gap-6">
+          <div class="max-w-xl space-y-3 text-left">
+            <div class="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-widest">
+              <UIcon name="i-heroicons-rectangle-stack" class="w-4 h-4" />
+              Featured Works
+            </div>
+            <h2 class="text-3xl sm:text-5xl font-black tracking-tight text-gray-950 dark:text-white">Selected Works.</h2>
+            <p class="text-gray-600 dark:text-gray-400 text-base sm:text-lg">Koleksi project pilihan di mana fungsionalitas bertemu dengan keindahan estetika.</p>
+          </div>
+          <UButton to="/projects" variant="ghost" color="primary" icon="i-heroicons-arrow-long-right" trailing class="text-base font-bold hover:translate-x-1 transition-transform">
+            Lihat Semua Project
+          </UButton>
+        </div>
+
+        <!-- Project Grid -->
+        <div v-if="projects && projects.length > 0" class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <NuxtLink 
+            v-for="project in projects" 
+            :key="project.id" 
+            :to="`/projects/${project.slug}`"
+            class="group relative aspect-[16/10] rounded-2xl overflow-hidden bg-gray-900 border border-gray-200 dark:border-white/10 hover:border-primary/60 transition-all duration-500 shadow-xl flex flex-col justify-end text-left hover:-translate-y-1.5"
+          >
+            <!-- Background Image -->
+            <img 
+              v-if="project.image" 
+              :src="project.image" 
+              :alt="project.title" 
+              class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-80 group-hover:opacity-100" 
+            />
+            <div v-else class="absolute inset-0 bg-gradient-to-br from-gray-800 to-gray-950 flex items-center justify-center">
+              <UIcon name="i-heroicons-photo" class="w-12 h-12 text-gray-600" />
+            </div>
+
+            <!-- Gradient Overlay -->
+            <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/50 to-transparent"></div>
+
+            <!-- Hover Action Icon -->
+            <div class="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/60 backdrop-blur-md border border-white/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 group-hover:scale-110">
+              <UIcon name="i-heroicons-arrow-up-right" class="w-5 h-5 text-white" />
+            </div>
+            
+            <div class="relative z-10 p-6 space-y-2.5">
+              <div class="flex flex-wrap gap-1.5">
+                <span 
+                  v-for="tag in (project.tags || []).slice(0, 3)" 
+                  :key="tag" 
+                  class="text-[10px] uppercase tracking-wider font-bold bg-white/20 text-white px-2.5 py-0.5 rounded-md backdrop-blur-md border border-white/10"
+                >
+                  {{ tag }}
+                </span>
+              </div>
+              <h3 class="text-xl font-bold text-white group-hover:text-primary transition-colors leading-snug">{{ project.title }}</h3>
+              <p class="text-xs text-gray-300 line-clamp-2 leading-relaxed font-normal">{{ project.description }}</p>
+            </div>
+          </NuxtLink>
+        </div>
+        
+        <div v-else class="text-center py-20 border border-dashed border-gray-200 dark:border-white/10 rounded-2xl bg-gray-50/50 dark:bg-white/5">
+          <UIcon name="i-heroicons-briefcase" class="w-12 h-12 text-gray-400 mx-auto mb-4" />
+          <p class="text-gray-500 dark:text-gray-400">Belum ada project yang dipublikasikan.</p>
         </div>
       </UContainer>
     </section>
 
     <!-- CTA Section -->
-    <section class="py-32 bg-primary/5 dark:bg-primary/5 relative transition-colors duration-300">
-      <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full h-px bg-linear-to-r from-transparent via-primary/50 to-transparent"></div>
-      <UContainer class="text-center space-y-12">
-        <h2 class="text-5xl md:text-7xl font-black max-w-4xl mx-auto leading-tight text-gray-950 dark:text-white">
-          Have a vision for your next big thing?
+    <section class="py-24 bg-gray-50 dark:bg-[#07090e] relative transition-colors duration-300 overflow-hidden">
+      <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent"></div>
+      <UContainer class="text-center space-y-8 relative z-10 max-w-4xl">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-bold uppercase tracking-widest">
+          <UIcon name="i-heroicons-chat-bubble-left-right" class="w-4 h-4" />
+          Mari Berdiskusi
+        </div>
+        <h2 class="text-4xl sm:text-5xl md:text-6xl font-black leading-tight text-gray-900 dark:text-white">
+          Punya ide atau project besar selanjutnya?
         </h2>
-        <UButton 
-          to="/about" 
-          size="xl" 
-          color="neutral" 
-          variant="outline"
-          class="px-12 py-6 rounded-full text-xl font-bold border-2 hover:bg-white hover:text-black transition-all"
-        >
-          Let's talk.
-        </UButton>
+        <p class="text-gray-600 dark:text-gray-400 text-lg max-w-2xl mx-auto">
+          Saya siap membantu mengubah visi digital Anda menjadi aplikasi web berkinerja tinggi.
+        </p>
+        <div class="pt-4 flex flex-wrap justify-center gap-4">
+          <UButton 
+            to="/about" 
+            size="xl" 
+            color="primary"
+            icon="i-heroicons-paper-airplane"
+            class="px-10 py-5 rounded-xl text-lg font-bold shadow-xl shadow-primary/25 hover:scale-105 transition-all text-white dark:text-gray-900"
+          >
+            Hubungi Saya
+          </UButton>
+          <UButton 
+            size="xl" 
+            color="neutral" 
+            variant="soft"
+            icon="i-heroicons-chat-bubble-bottom-center-text"
+            class="px-8 py-5 rounded-xl text-lg font-bold hover:scale-105 transition-all"
+            @click="feedbackModalOpen = true"
+          >
+            Beri Masukan / Saran
+          </UButton>
+        </div>
       </UContainer>
     </section>
+
+    <!-- Feedback Modal Component -->
+    <FeedbackModal v-model="feedbackModalOpen" @submitted="refreshFeedbacks" />
   </div>
 </template>
 
 <style scoped>
-@keyframes blob {
-  0% { transform: translate(0px, 0px) scale(1); }
-  33% { transform: translate(30px, -50px) scale(1.1); }
-  66% { transform: translate(-20px, 20px) scale(0.9); }
-  100% { transform: translate(0px, 0px) scale(1); }
+@keyframes marquee {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
 }
-.animate-blob {
-  animation: blob 7s infinite;
+.animate-marquee {
+  display: flex;
+  width: 200%;
+  animation: marquee 25s linear infinite;
+}
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes floatDelayed {
+  0%, 100% { transform: translateY(-6px); }
+  50% { transform: translateY(2px); }
+}
+
+.animate-float-slow {
+  animation: floatSlow 4s ease-in-out infinite;
+}
+.animate-float-delayed {
+  animation: floatDelayed 5s ease-in-out infinite 1s;
 }
 </style>
